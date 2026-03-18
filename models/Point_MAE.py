@@ -378,10 +378,41 @@ class Point_MAE(nn.Module):
             # self.loss_func = emd().cuda()
 
 
-    def forward(self, pts, vis = False, **kwargs):
+    def forward(self, pts, vis=False, extract_features=False, **kwargs):
         neighborhood, center = self.group_divider(pts)
 
         x_vis, mask = self.MAE_encoder(neighborhood, center)
+        if extract_features:
+            # 我们的目标是获取所有 Patch 的特征，而不仅仅是可见的 x_vis。
+            # Point-MAE 的 MAE_encoder 仅返回可见 Patch (x_vis) 的特征。
+        
+            # 为了获得所有 Patch 的特征 (B, M, C), 且能对应 center 索引:
+        
+            # 1. 创建一个包含所有 Patch 特征的零张量 (B, M, C)
+            B, M_vis, C = x_vis.shape
+            B, M_all, _ = center.shape # M_all 是所有 Patch 的数量
+
+            all_patch_features = torch.zeros(B, M_all, C, device=x_vis.device)
+        
+            # 2. 填充可见 Patch 的特征
+            # mask 是 (B, M) 的布尔掩码。
+            # 我们需要找到 ~mask (可见的) 的展平索引。
+        
+            # 由于 PyTorch 的高级索引操作，我们需要展平后处理：
+        
+            # 展平 mask 和 x_vis
+            flat_mask = mask.flatten()
+            flat_x_vis = x_vis.reshape(-1, C)
+
+            # 创建一个与 all_patch_features 对应的展平张量
+            flat_all_patch_features = all_patch_features.reshape(-1, C)
+        
+            # 将 flat_x_vis 写入 flat_all_patch_features 中 ~mask (可见) 的位置
+            flat_all_patch_features[~flat_mask] = flat_x_vis
+        
+            # 3. 返回完整的特征和中心点
+            # (我们不需要中心点索引，直接使用 center 变量本身即可)
+            return flat_all_patch_features.reshape(B, M_all, C), center
         B,_,C = x_vis.shape # B VIS C
 
         pos_emd_vis = self.decoder_pos_embed(center[~mask]).reshape(B, -1, C)
