@@ -1,0 +1,51 @@
+# ==========================================================
+# FESS-Net 特征保持精简网络 - 核心配置文件
+# 适用于：飞机壁板点云精简任务 (Fine-tuning 阶段)
+# ==========================================================
+
+# 1. 优化器设置 (Optimizer)
+optimizer: {
+  type: AdamW,
+  kwargs: {
+    lr: 0.001,               # 初始主学习率 (主要用于你新加的 FESS-Net 采样头)
+    weight_decay: 0.05       # 权重衰减，防止过拟合
+  }
+}
+
+# 差分学习率控制 (Differential Learning Rate)
+# 骨干网络(Point-MAE Encoder)使用极小的学习率，防止破坏预训练学到的通用几何特征
+backbone_lr_multiplier: 0.05 # Backbone 实际 LR = 0.001 * 0.05 = 0.00005
+
+# 2. 学习率调度器 (Scheduler)
+scheduler: {
+  type: CosLR,
+  kwargs: {
+    epochs: 200,             # 总训练轮数 (可根据算力调整，初步测试可设为 50)
+    initial_epochs: 10       # 预热 (Warm-up) 轮数，让模型慢慢进入状态
+  }
+}
+
+# 3. 数据集配置 (Dataset)
+# 这里先借用 ShapeNet 的基础路径，实际运行主函数时会替换为你刚写的 Dataset_FESS
+dataset: {
+  train: { _base_: cfgs/dataset_configs/ShapeNet-55.yaml, 
+            others: {subset: 'train', npoints: 2048}},
+  val:   { _base_: cfgs/dataset_configs/ShapeNet-55.yaml, 
+            others: {subset: 'test', npoints: 2048}},
+  batch_size: 32,            # 批次大小 (如果 AutoDL 的 3090/A100 显存报 OOM，请调小到 16 或 8)
+  num_workers: 4             # 数据加载线程数
+}
+
+# 4. 核心模型结构与 FESS-Net 专属超参数 (Model)
+model: {
+  NAME: Point_MAE_FESS,      # 指向我们新建的模型类
+  group_size: 32,            # 每个 Patch 包含的点数
+  num_group: 64,             # 将输入点云切分为多少个 Patch (2048点 / 32点 = 64块)
+  encoder_dims: 384,         # Point-MAE 骨干输出的特征维度
+  num_heads: 6,              # FESS 采样器中的注意力头数
+  
+  # === 下面是你论文中最核心的 3 个实验变量 ===
+  k_ratio: 0.4,              # 【精简比例】0.4 代表保留 40% 的关键点 (即舍弃 60% 冗余蒙皮点)
+  lambda_feat: 0.5,          # 【特征惩罚权重】控制模型有多“听”伪标签的话。值越大，对孔洞保护越强
+  tau: 1.0                   # 【Gumbel温度】控制软采样的确定性。训练初设为 1.0，后期可代码退火降低
+}

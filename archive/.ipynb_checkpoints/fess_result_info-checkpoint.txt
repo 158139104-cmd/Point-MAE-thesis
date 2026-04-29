@@ -1,0 +1,7 @@
+=== FESS-Net 精简结果 ===
+权重文件: /root/Point-MAE/checkpoints/fess_k0.4_lam0.5/epoch_300.pth
+测试样本索引: 130
+原点云数量: 2048
+精简后点云数量: 25
+精简比例: 1.22%
+保存图像: fess_result_visualization_epoch300.png

@@ -37,9 +37,13 @@ class FESSNetLoss(nn.Module):
         # ==========================================
         # 计算精简点云与原始点云之间的双向倒角距离
         # 确保精简后的点云在宏观形状上没有发生严重扭曲或坍塌
-        loss_recon1, loss_recon2 = self.chamfer_l1(sampled_pts, gt_pts)
-        loss_recon = loss_recon1.mean() + loss_recon2.mean()
-        
+        cd_output = self.chamfer_l1(sampled_pts, gt_pts)
+        # 如果算子返回的是拆分的元组 (dist1, dist2)
+        if isinstance(cd_output, tuple) or isinstance(cd_output, list):
+            loss_recon = cd_output[0].mean() + cd_output[1].mean()
+        # 如果算子直接返回了最终的单值 Loss (0-d tensor)
+        else:
+            loss_recon = cd_output
         # ==========================================
         # 2. 特征保持损失 (Feature Preservation Loss)
         # ==========================================

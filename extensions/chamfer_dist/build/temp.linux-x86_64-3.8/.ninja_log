@@ -1,0 +1,4 @@
+# ninja log v7
+0	19170	1763021504591766972	/root/Point-MAE/extensions/chamfer_dist/build/temp.linux-x86_64-3.8/chamfer_cuda.o	8094cb50073499c9
+0	33444	1763021504591766972	/root/Point-MAE/extensions/chamfer_dist/build/temp.linux-x86_64-3.8/chamfer.o	e7060427ac869cc1
+2	19356	1763023558275633128	/root/Point-MAE/extensions/chamfer_dist/build/temp.linux-x86_64-3.8/chamfer_cuda.o	8094cb50073499c9
