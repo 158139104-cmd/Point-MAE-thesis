@@ -18,3 +18,10 @@ data/
 # Generated evaluation outputs
 test_outputs/
 figure/
+
+# Jupyter temporary files
+.ipynb_checkpoints/
+**/.ipynb_checkpoints/
+
+# Generated evaluation outputs
+test_outputs/
