@@ -10,3 +10,10 @@ runs/
 tf-logs/
 data/
 .vscode-server/
+
+# Jupyter temporary files
+.ipynb_checkpoints/
+**/.ipynb_checkpoints/
+
+# Generated evaluation outputs
+test_outputs/
